@@ -170,6 +170,21 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .table div b { font-weight: 600; overflow-wrap: anywhere; }
 .table div.on { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--tc); }
 
+/* Daily goal finished */
+.done-panel {
+  position: absolute; inset: 0; border-radius: 24px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; text-align: center; padding: 24px;
+}
+.done-panel h2 { font-family: var(--font-display); font-weight: 800; font-size: 32px; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.done-panel p { margin: 0; color: var(--muted); font-size: 16px; }
+.done-panel .done-streak { color: var(--ink); font-weight: 600; }
+.done-mark { width: 76px; height: 76px; border-radius: 50%; background: var(--good); color: #fff; display: grid; place-items: center; animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+.done-mark svg { width: 40px; height: 40px; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.btn.more { background: var(--accent); color: var(--accent-ink); padding: 0 28px; margin-top: 8px; }
+.actions-hint { grid-column: 1 / -1; height: 56px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 15px; }
+
 /* Swipe feedback stamps */
 .stamp {
   position: absolute; top: 22px; padding: 6px 12px; border-radius: 10px; border: 2.5px solid currentColor;
@@ -258,7 +273,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   </header>
 
   <section class="progress" aria-label="Progress">
-    <div class="progress-row"><span><b id="mastered">0</b> of <span id="total">0</span> cards learned</span><span>Today <b id="today">0</b></span></div>
+    <div class="progress-row"><span>Today's practice <b id="doneN">0</b> / <span id="goalN">10</span></span><span id="streak"></span></div>
     <div class="bar"><i id="bar"></i></div>
   </section>
 
@@ -275,7 +290,6 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
               <div class="person"><span class="pr" id="fPron"></span><span class="pr-en" id="fPronEn"></span></div>
               <div class="sentence"><span class="label">Say it in Spanish</span><div class="en-s" id="fSentence"></div></div>
             </div>
-            <div class="hint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5"/></svg>Tap the card to flip</div>
           </div>
         </article>
         <article class="face back">
@@ -290,6 +304,14 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
         </article>
       </div>
     </div>
+    <section class="done-panel" id="donePanel" hidden>
+      <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>¡Práctica completada!</h2>
+      <p id="doneText">You finished today's 10 cards.</p>
+      <p class="done-streak" id="doneStreak"></p>
+      <button class="btn more" id="moreBtn">Practice 10 more</button>
+      <p class="note">New practice tomorrow.</p>
+    </section>
   </main>
 
   <nav class="actions" id="actions"></nav>
@@ -343,7 +365,8 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   var state = load();
   state.settings = Object.assign({ tenses: ["present", "preterite", "imperfect", "future"], verbs: 25, vos: false, skip: true, theme: "system" }, state.settings || {});
   state.boxes = state.boxes || {};
-  state.day = state.day || { date: "", n: 0 };
+  state.streak = state.streak || { n: 0, last: "" };
+  var GOAL = 10; // cards per day
 
   // ---------- English sentence builder ----------
   function third(b) {
@@ -383,7 +406,7 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   }
 
   // ---------- deck ----------
-  var queue = [], current = null, flipped = false;
+  var current = null, flipped = false;
   function persons() { return state.settings.vos ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 5]; }
   function allCards() {
     var out = [], ps = persons();
@@ -396,15 +419,31 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   }
   function box(id) { return state.boxes[id] || 0; }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function buildQueue() {
+  function pickCards(n) {
     var cards = allCards();
     var pool = state.settings.skip ? cards.filter(function (id) { return box(id) < 3; }) : cards;
     if (!pool.length) pool = cards;
     // Lower boxes first, random inside each box, so new and missed cards come up most.
     shuffle(pool);
     pool.sort(function (a, b) { return Math.min(box(a), 3) - Math.min(box(b), 3); });
-    queue = pool;
+    return pool.slice(0, n);
   }
+  function dayStr(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function today() { return dayStr(new Date()); }
+  function yesterday() { var d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); }
+  // Today's practice: a fixed set of cards; missed cards go back into the set until all are answered right.
+  function ensureDaily() {
+    if (!state.daily || state.daily.date !== today()) {
+      state.daily = { date: today(), goal: GOAL, done: 0, queue: pickCards(GOAL) };
+      save();
+    }
+    var d = state.daily;
+    d.queue = d.queue.filter(function (id) { var s = id.split("|"); return VERBS[+s[0]] && TENSE[s[1]]; });
+    if (d.done < d.goal && !d.queue.length) { d.queue = pickCards(d.goal - d.done); save(); }
+    return d;
+  }
+  function refillDaily() { var d = ensureDaily(); d.queue = pickCards(Math.max(0, d.goal - d.done)); save(); }
+  function streakAlive() { return state.streak.last === today() || state.streak.last === yesterday() ? state.streak.n : 0; }
   function parse(id) { var s = id.split("|"); return { id: id, v: VERBS[+s[0]], vi: +s[0], t: s[1], p: +s[2] }; }
 
   // ---------- rendering ----------
@@ -413,8 +452,13 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   function setTense(el, t) { el.style.setProperty("--tc", "var(--t-" + t + ")"); }
 
   function render() {
-    if (!queue.length) buildQueue();
-    current = parse(queue[0]);
+    var d = ensureDaily();
+    renderProgress();
+    var finished = d.done >= d.goal;
+    $("donePanel").hidden = !finished;
+    cardEl.hidden = finished;
+    if (finished) { current = null; flipped = false; renderDone(); $("actions").innerHTML = ""; return; }
+    current = parse(d.queue[0]);
     var c = current, t = TENSE[c.t];
     flipped = false; cardEl.classList.remove("flipped");
     setTense(cardEl, c.t);
@@ -437,13 +481,17 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
       return '<div class="' + (p === c.p ? "on" : "") + '"><span>' + PRON_ES[p] + "</span><b>" + c.v.f[c.t][p] + "</b></div>";
     });
     $("bTable").innerHTML = rows.join("");
-    renderActions(); renderProgress();
+    renderActions();
+  }
+  function renderDone() {
+    var d = state.daily, n = streakAlive();
+    $("doneText").textContent = "You finished " + (d.goal > GOAL ? d.goal + " cards" : "today's " + GOAL + " cards") + ".";
+    $("doneStreak").textContent = n > 1 ? "🔥 " + n + " days in a row" : n === 1 ? "🔥 Day 1 of your streak" : "";
   }
   function renderActions() {
     var a = $("actions");
     if (!flipped) {
-      a.innerHTML = '<button class="btn reveal" id="revealBtn">Show answer <kbd>Space</kbd></button>';
-      $("revealBtn").onclick = flip;
+      a.innerHTML = '<div class="actions-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5"/></svg>Tap the card to see the answer</div>';
     } else {
       a.innerHTML = '<button class="btn again" id="againBtn">Again <kbd>1</kbd></button><button class="btn good" id="goodBtn">Got it <kbd>2</kbd></button>';
       $("againBtn").onclick = function () { grade(false); };
@@ -451,32 +499,33 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
     }
   }
   function renderProgress() {
-    var cards = allCards(), m = 0;
-    cards.forEach(function (id) { if (box(id) >= 3) m++; });
-    $("mastered").textContent = m; $("total").textContent = cards.length;
-    $("bar").style.width = (cards.length ? (m / cards.length) * 100 : 0) + "%";
-    $("today").textContent = state.day.date === today() ? state.day.n : 0;
+    var d = state.daily, n = streakAlive();
+    $("doneN").textContent = Math.min(d.done, d.goal); $("goalN").textContent = d.goal;
+    $("bar").style.width = (d.done / d.goal) * 100 + "%";
+    $("streak").textContent = n ? "🔥 " + n + (n === 1 ? " day" : " days") : "";
     $("subtitle").textContent = "Top " + state.settings.verbs + " verbs · " + state.settings.tenses.length + " tense" + (state.settings.tenses.length > 1 ? "s" : "");
   }
-  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
 
   function flip() {
+    if (!current) return;
     flipped = !flipped;
     cardEl.classList.toggle("flipped", flipped);
     renderActions();
   }
   function grade(good) {
     if (!flipped || !current) return;
-    var id = current.id;
-    queue.shift();
+    var id = current.id, d = ensureDaily();
+    d.queue.shift();
     if (good) {
       state.boxes[id] = box(id) + 1;
+      d.done++;
+      if (d.done >= d.goal && state.streak.last !== today()) {
+        state.streak = { n: state.streak.last === yesterday() ? state.streak.n + 1 : 1, last: today() };
+      }
     } else {
       state.boxes[id] = 0;
-      queue.splice(Math.min(4, queue.length), 0, id); // see it again in a few cards
+      d.queue.splice(Math.min(3, d.queue.length), 0, id); // see it again in a few cards
     }
-    if (state.day.date !== today()) state.day = { date: today(), n: 0 };
-    state.day.n++;
     save();
     cardEl.style.transform = "translateX(" + (good ? 120 : -120) + "%) rotate(" + (good ? 12 : -12) + "deg)";
     cardEl.style.opacity = "0";
@@ -518,6 +567,7 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   cardEl.addEventListener("pointercancel", function () { start = null; cardEl.classList.remove("dragging"); cardEl.style.transform = ""; hideStamps(); });
   document.addEventListener("keydown", function (e) {
     if (!$("settings").hidden) { if (e.key === "Escape") closeSettings(); return; }
+    if (!current) return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
     else if ((e.key === "1" || e.key === "ArrowLeft") && flipped) grade(false);
     else if ((e.key === "2" || e.key === "ArrowRight") && flipped) grade(true);
@@ -542,8 +592,9 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
     }).join("");
     $("vosSwitch").setAttribute("aria-checked", s.vos);
     $("skipSwitch").setAttribute("aria-checked", s.skip);
-    var learned = Object.keys(state.boxes).filter(function (k) { return state.boxes[k] >= 3; }).length;
-    $("resetNote").textContent = learned + " card" + (learned === 1 ? "" : "s") + " learned so far across all settings.";
+    var cards = allCards(), m = 0;
+    cards.forEach(function (id) { if (box(id) >= 3) m++; });
+    $("resetNote").textContent = "Learned " + m + " of " + cards.length + " cards with these settings (3 right answers in a row).";
   }
   var dirty = false;
   $("tenseChips").addEventListener("click", function (e) {
@@ -567,7 +618,7 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   var resetArmed = false;
   $("resetBtn").onclick = function () {
     if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Tap again to erase all progress"; return; }
-    state.boxes = {}; state.day = { date: "", n: 0 }; save();
+    state.boxes = {}; state.daily = null; state.streak = { n: 0, last: "" }; save();
     resetArmed = false; $("resetBtn").textContent = "Reset progress";
     dirty = true; renderSettings(); toast("Progress reset");
   };
@@ -575,7 +626,7 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   function closeSettings() {
     $("settings").hidden = true;
     resetArmed = false; $("resetBtn").textContent = "Reset progress";
-    if (dirty) { dirty = false; buildQueue(); render(); }
+    if (dirty) { dirty = false; refillDaily(); render(); }
   }
   $("openSettings").onclick = openSettings;
   $("closeSettings").onclick = closeSettings;
@@ -590,8 +641,10 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   }
 
   window.__conjuga = { enSentence: enSentence, esSentenceHTML: esSentenceHTML, TENSES: TENSES };
+  $("moreBtn").onclick = function () {
+    var d = ensureDaily(); d.goal += GOAL; d.queue = pickCards(GOAL); save(); render();
+  };
   applyTheme();
-  buildQueue();
   render();
 })();
 </script>

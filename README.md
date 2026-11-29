@@ -8,7 +8,8 @@ No typing: read the card, say the answer in your head, tap to flip, then mark **
 
 - 8 tenses: present, preterite, imperfect, future, conditional, present perfect, present subjunctive, imperfect subjunctive
 - Choose the top 25, 50 or 100 verbs; vosotros on or off
-- Swipe right for "Got it", left for "Again"; cards you miss come back a few cards later
+- Daily practice of 10 cards: cards you miss come back until you get them right, then the day is complete (with a streak counter and an optional "Practice 10 more")
+- Tap the card to flip; tap "Got it" / "Again" or swipe right / left
 - A card counts as learned after 3 correct answers in a row; progress stays on your phone
 - Works offline once installed
 
