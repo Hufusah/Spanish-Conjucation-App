@@ -1,0 +1,101 @@
+# es | meaning | english head verb: base,past,participle | english complement (sing|plural) | spanish complement (sing|plural)
+ser | to be (identity) | be,was,been | a student|students | estudiante|estudiantes
+estar | to be (state, place) | be,was,been | at home | en casa
+tener | to have | have,had,had | a dog | un perro
+hacer | to do, to make | do,did,done | the homework | la tarea
+poder | to be able to, can | be,was,been | able to swim | nadar
+decir | to say, to tell | tell,told,told | the truth | la verdad
+ir | to go | go,went,gone | to the beach | a la playa
+ver | to see | see,saw,seen | the mountains | las montañas
+dar | to give | give,gave,given | a gift to Ana | un regalo a Ana
+saber | to know (facts) | know,knew,known | the answer | la respuesta
+querer | to want | want,wanted,wanted | a coffee | un café
+llegar | to arrive | arrive,arrived,arrived | early | temprano
+pasar | to spend (time), to pass | spend,spent,spent | the summer here | el verano aquí
+deber | should, to have to | have,had,had | to study | estudiar
+poner | to put | put,put,put | the keys on the table | las llaves en la mesa
+parecer | to seem | seem,seemed,seemed | tired | cansado|cansados
+creer | to believe | believe,believed,believed | the story | la historia
+hablar | to speak | speak,spoke,spoken | Spanish | español
+llevar | to carry, to wear | carry,carried,carried | a backpack | una mochila
+dejar | to leave (something) | leave,left,left | the car here | el coche aquí
+seguir | to follow, to continue | follow,followed,followed | the rules | las reglas
+encontrar | to find | find,found,found | the keys | las llaves
+llamar | to call | call,called,called | the doctor | al médico
+venir | to come | come,came,come | to the party | a la fiesta
+pensar | to think | think,thought,thought | about the future | en el futuro
+salir | to go out, to leave | go,went,gone | out at night | por la noche
+volver | to return, to come back | come,came,come | back home | a casa
+tomar | to take, to drink | take,took,taken | the bus | el autobús
+conocer | to know (people, places) | know,knew,known | the city | la ciudad
+vivir | to live | live,lived,lived | in Madrid | en Madrid
+sentir | to feel | feel,felt,felt | the cold | el frío
+mirar | to look at, to watch | look,looked,looked | at the sky | el cielo
+contar | to count, to tell (a story) | count,counted,counted | the money | el dinero
+empezar | to begin, to start | start,started,started | the class | la clase
+esperar | to wait, to hope | wait,waited,waited | for the bus | el autobús
+buscar | to look for | look,looked,looked | for work | trabajo
+entrar | to enter, to go in | go,went,gone | into the room | en la habitación
+trabajar | to work | work,worked,worked | at the office | en la oficina
+escribir | to write | write,wrote,written | a letter | una carta
+perder | to lose | lose,lost,lost | the keys | las llaves
+entender | to understand | understand,understood,understood | the question | la pregunta
+pedir | to ask for, to order | ask,asked,asked | for help | ayuda
+recibir | to receive | receive,received,received | a letter | una carta
+recordar | to remember | remember,remembered,remembered | the name | el nombre
+terminar | to finish | finish,finished,finished | the work | el trabajo
+conseguir | to get, to achieve | get,got,gotten | a good job | un buen trabajo
+servir | to serve | serve,served,served | dinner | la cena
+sacar | to take out | take,took,taken | out the trash | la basura
+necesitar | to need | need,needed,needed | help | ayuda
+mantener | to keep, to maintain | keep,kept,kept | the secret | el secreto
+leer | to read | read,read,read | the newspaper | el periódico
+caer | to fall | fall,fell,fallen | into the water | al agua
+cambiar | to change | change,changed,changed | the plan | el plan
+crear | to create | create,created,created | a website | una página web
+abrir | to open | open,opened,opened | the window | la ventana
+oír | to hear | hear,heard,heard | the music | la música
+ganar | to win, to earn | win,won,won | the game | el partido
+traer | to bring | bring,brought,brought | the food | la comida
+morir | to die | die,died,died | laughing | de risa
+aceptar | to accept | accept,accepted,accepted | the offer | la oferta
+explicar | to explain | explain,explained,explained | the problem | el problema
+preguntar | to ask (a question) | ask,asked,asked | the teacher | al profesor
+tocar | to touch, to play (music) | play,played,played | the guitar | la guitarra
+reconocer | to recognize | recognize,recognized,recognized | the song | la canción
+estudiar | to study | study,studied,studied | history | historia
+correr | to run | run,ran,run | in the park | en el parque
+pagar | to pay | pay,paid,paid | the bill | la cuenta
+ayudar | to help | help,helped,helped | the neighbors | a los vecinos
+jugar | to play (games, sports) | play,played,played | soccer | al fútbol
+escuchar | to listen | listen,listened,listened | to music | música
+ofrecer | to offer | offer,offered,offered | help | ayuda
+descubrir | to discover | discover,discovered,discovered | the truth | la verdad
+intentar | to try | try,tried,tried | a new recipe | una receta nueva
+usar | to use | use,used,used | the phone | el teléfono
+decidir | to decide | decide,decided,decided | quickly | rápido
+repetir | to repeat | repeat,repeated,repeated | the question | la pregunta
+olvidar | to forget | forget,forgot,forgotten | the password | la contraseña
+comer | to eat | eat,ate,eaten | fruit | fruta
+beber | to drink | drink,drank,drunk | water | agua
+dormir | to sleep | sleep,slept,slept | well | bien
+cerrar | to close | close,closed,closed | the door | la puerta
+comprar | to buy | buy,bought,bought | bread | pan
+viajar | to travel | travel,traveled,traveled | to Mexico | a México
+conducir | to drive | drive,drove,driven | to work | al trabajo
+cocinar | to cook | cook,cooked,cooked | dinner | la cena
+bailar | to dance | dance,danced,danced | salsa | salsa
+cantar | to sing | sing,sang,sung | a song | una canción
+nadar | to swim | swim,swam,swum | in the sea | en el mar
+caminar | to walk | walk,walked,walked | to school | a la escuela
+aprender | to learn | learn,learned,learned | something new | algo nuevo
+enseñar | to teach, to show | teach,taught,taught | math | matemáticas
+vender | to sell | sell,sold,sold | the car | el coche
+mostrar | to show | show,showed,shown | the photos | las fotos
+responder | to answer, to reply | answer,answered,answered | the email | el correo
+limpiar | to clean | clean,cleaned,cleaned | the kitchen | la cocina
+elegir | to choose | choose,chose,chosen | the color | el color
+construir | to build | build,built,built | a house | una casa
+traducir | to translate | translate,translated,translated | the text | el texto
+andar | to walk, to ride | ride,rode,ridden | a bike | en bicicleta
+devolver | to return (something) | return,returned,returned | the book | el libro

@@ -1,0 +1,578 @@
+<title>Conjuga Cards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-screen app — header, progress, a single flip card that fills the space, action bar pinned to the bottom. */
+:root {
+  --bg: #EDF0F6;
+  --surface: #FFFFFF;
+  --surface-2: #F5F7FB;
+  --ink: #141E33;
+  --muted: #5A6680;
+  --line: #D8DEEA;
+  --accent: #2146C7;
+  --accent-ink: #FFFFFF;
+  --good: #17805A;
+  --again: #BF3B27;
+  --shadow: 0 1px 2px rgba(20,30,51,.06), 0 12px 32px -12px rgba(20,30,51,.22);
+  --t-present: #2146C7;
+  --t-preterite: #B4233F;
+  --t-imperfect: #A55A00;
+  --t-future: #087F86;
+  --t-conditional: #6B3FC4;
+  --t-perfect: #2F7D32;
+  --t-subjunctive: #B02A86;
+  --t-impsubjunctive: #7A5233;
+  --font-display: "Bricolage Grotesque", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A0F1D; --surface: #141B2E; --surface-2: #1A2238; --ink: #E7EBF5; --muted: #98A3BE; --line: #273150;
+    --accent: #7D9BFF; --accent-ink: #0A0F1D; --good: #4CC38A; --again: #FF7D69;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -16px rgba(0,0,0,.7);
+    --t-present: #7D9BFF; --t-preterite: #FF7A92; --t-imperfect: #F0A848; --t-future: #4FD1D9;
+    --t-conditional: #B597FF; --t-perfect: #79CF7D; --t-subjunctive: #F27BCB; --t-impsubjunctive: #D2A47E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A0F1D; --surface: #141B2E; --surface-2: #1A2238; --ink: #E7EBF5; --muted: #98A3BE; --line: #273150;
+  --accent: #7D9BFF; --accent-ink: #0A0F1D; --good: #4CC38A; --again: #FF7D69;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -16px rgba(0,0,0,.7);
+  --t-present: #7D9BFF; --t-preterite: #FF7A92; --t-imperfect: #F0A848; --t-future: #4FD1D9;
+  --t-conditional: #B597FF; --t-perfect: #79CF7D; --t-subjunctive: #F27BCB; --t-impsubjunctive: #D2A47E;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+  overscroll-behavior: none; -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.app {
+  height: 100%; display: flex; flex-direction: column; gap: 12px;
+  max-width: 520px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px 12px;
+}
+
+/* Header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.brand h1 { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -.02em; margin: 0; }
+.brand span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); display: grid; place-items: center; cursor: pointer; flex: none;
+}
+.icon-btn svg { width: 20px; height: 20px; }
+
+.progress { display: flex; flex-direction: column; gap: 6px; }
+.progress-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.progress-row b { color: var(--ink); font-weight: 600; }
+.bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--good); border-radius: inherit; transition: width .4s ease; }
+
+/* Card */
+.stage { flex: 1; min-height: 0; perspective: 1400px; position: relative; }
+.card {
+  position: absolute; inset: 0; cursor: pointer; touch-action: pan-y;
+  transition: transform .15s ease-out; will-change: transform;
+}
+.card.dragging { transition: none; }
+.flipper {
+  position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+  transition: transform .5s cubic-bezier(.3,.7,.2,1);
+}
+.card.flipped .flipper { transform: rotateY(180deg); }
+.face {
+  position: absolute; inset: 0; border-radius: 24px; background: var(--surface);
+  box-shadow: var(--shadow); border: 1px solid var(--line);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.face.back { transform: rotateY(180deg); }
+.face-inner { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Azulejo strip along the top edge of each card, tinted by the tense colour */
+.tiles {
+  height: 10px; flex: none; opacity: .9;
+  background:
+    radial-gradient(circle at 50% 50%, var(--surface) 0 2px, transparent 2.5px) 0 0 / 10px 10px,
+    conic-gradient(from 45deg, var(--tc) 0 25%, transparent 0 50%, var(--tc) 0 75%, transparent 0) 0 0 / 10px 10px;
+}
+
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px;
+  background: color-mix(in srgb, var(--tc) 13%, transparent); color: var(--tc);
+  font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+}
+.badge em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .85; }
+.count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.verb { display: flex; flex-direction: column; gap: 2px; }
+.verb .es { font-family: var(--font-display); font-weight: 800; font-size: clamp(38px, 11vw, 52px); line-height: 1.02; letter-spacing: -.03em; }
+.verb .en { color: var(--muted); font-size: 16px; }
+
+.person { display: flex; align-items: center; gap: 10px; }
+.person .pr {
+  font-family: var(--font-display); font-weight: 700; font-size: 22px; padding: 4px 14px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.person .pr-en { color: var(--muted); font-size: 14px; }
+
+.sentence { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sentence .en-s { font-size: 21px; font-weight: 500; line-height: 1.35; text-wrap: balance; }
+.hint { text-align: center; font-size: 13px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+.answer { font-family: var(--font-display); font-weight: 800; font-size: clamp(36px, 10.5vw, 50px); line-height: 1.05; letter-spacing: -.03em; color: var(--tc); }
+.answer small { display: block; font-family: var(--font-body); font-weight: 500; font-size: 14px; letter-spacing: 0; color: var(--muted); margin-top: 4px; }
+.es-s { font-size: 22px; font-weight: 500; line-height: 1.4; text-wrap: balance; }
+.es-s u {
+  text-decoration: underline; text-decoration-color: var(--tc); text-decoration-thickness: 3px;
+  text-underline-offset: 5px; font-weight: 700;
+}
+.en-sub { color: var(--muted); font-size: 15px; }
+
+.table { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+.table div {
+  display: flex; gap: 8px; align-items: baseline; padding: 7px 10px; border-radius: 10px;
+  background: var(--surface-2); font-size: 14px; min-width: 0;
+}
+.table div span { color: var(--muted); font-size: 12px; flex: none; min-width: 58px; }
+.table div b { font-weight: 600; overflow-wrap: anywhere; }
+.table div.on { background: color-mix(in srgb, var(--tc) 15%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--tc); }
+
+/* Swipe feedback stamps */
+.stamp {
+  position: absolute; top: 22px; padding: 6px 12px; border-radius: 10px; border: 2.5px solid currentColor;
+  font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: .04em; text-transform: uppercase;
+  opacity: 0; pointer-events: none; z-index: 2; background: var(--surface);
+}
+.stamp.good { right: 18px; color: var(--good); transform: rotate(8deg); }
+.stamp.again { left: 18px; color: var(--again); transform: rotate(-8deg); }
+
+/* Action bar */
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn {
+  height: 56px; border-radius: 16px; border: 0; cursor: pointer; font-weight: 600; font-size: 17px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform .08s ease, opacity .2s ease;
+}
+.btn:active { transform: scale(.97); }
+.btn.reveal { grid-column: 1 / -1; background: var(--ink); color: var(--bg); }
+.btn.again { background: color-mix(in srgb, var(--again) 14%, var(--surface)); color: var(--again); }
+.btn.good { background: var(--good); color: #fff; }
+:root[data-theme="dark"] .btn.good { color: #06140D; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.good { color: #06140D; } }
+.btn kbd { font: inherit; font-size: 12px; opacity: .55; font-weight: 500; }
+@media (hover: none) { .btn kbd { display: none; } }
+
+/* Settings sheet */
+.sheet-wrap { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.scrim { position: absolute; inset: 0; background: rgba(8,12,24,.45); }
+.sheet {
+  position: relative; width: 100%; max-width: 560px; max-height: 88%; overflow-y: auto;
+  background: var(--surface); border-radius: 24px 24px 0 0; border: 1px solid var(--line); border-bottom: 0;
+  padding: 10px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 20px;
+  animation: up .28s cubic-bezier(.3,.7,.2,1);
+}
+@keyframes up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.grabber { width: 40px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet h2 { font-family: var(--font-display); font-weight: 800; font-size: 24px; margin: 0; letter-spacing: -.02em; }
+.sheet h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.done-btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: 8px 12px;
+  font-size: 14px; font-weight: 500; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left;
+}
+.chip small { color: var(--muted); font-size: 11.5px; font-weight: 400; }
+.chip[aria-pressed="true"] { border-color: var(--tc, var(--accent)); background: color-mix(in srgb, var(--tc, var(--accent)) 12%, var(--surface)); }
+.chip[aria-pressed="true"] small { color: var(--ink); opacity: .75; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 8px 4px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.row p { margin: 0; font-size: 15px; }
+.row p small { display: block; color: var(--muted); font-size: 13px; }
+.switch { width: 52px; height: 32px; border-radius: 99px; border: 0; background: var(--line); position: relative; cursor: pointer; flex: none; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.switch[aria-checked="true"] { background: var(--good); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); }
+.link-btn { background: none; border: 0; color: var(--again); font-weight: 600; padding: 4px 0; cursor: pointer; font-size: 15px; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 30;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipper, .card, .bar > i, .sheet { transition: none !important; animation: none !important; }
+}
+@media (max-height: 640px) {
+  .verb .es { font-size: 34px; } .answer { font-size: 32px; }
+  .sentence .en-s, .es-s { font-size: 18px; }
+  .face-inner { gap: 10px; padding: 14px 16px; }
+  .table div { padding: 5px 8px; font-size: 13px; }
+}
+</style>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><h1>Conjuga</h1><span id="subtitle">100 verbos</span></div>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <section class="progress" aria-label="Progress">
+    <div class="progress-row"><span><b id="mastered">0</b> of <span id="total">0</span> cards learned</span><span>Today <b id="today">0</b></span></div>
+    <div class="bar"><i id="bar"></i></div>
+  </section>
+
+  <main class="stage">
+    <div class="card" id="card" tabindex="0" role="button" aria-label="Flashcard. Tap to flip.">
+      <div class="stamp again" id="stampAgain">Again</div>
+      <div class="stamp good" id="stampGood">Got it</div>
+      <div class="flipper">
+        <article class="face front" aria-live="polite">
+          <div class="tiles"></div>
+          <div class="face-inner">
+            <div class="meta"><span class="badge" id="fBadge"></span><span class="count" id="fCount"></span></div>
+            <div class="verb"><div class="es" id="fVerb"></div><div class="en" id="fMeaning"></div></div>
+            <div class="person"><span class="pr" id="fPron"></span><span class="pr-en" id="fPronEn"></span></div>
+            <div class="sentence"><span class="label">Say it in Spanish</span><div class="en-s" id="fSentence"></div></div>
+            <div class="hint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5"/></svg>Tap the card to flip</div>
+          </div>
+        </article>
+        <article class="face back">
+          <div class="tiles"></div>
+          <div class="face-inner">
+            <div class="meta"><span class="badge" id="bBadge"></span><span class="count" id="bVerb"></span></div>
+            <div class="answer" id="bAnswer"></div>
+            <div class="sentence" style="margin-top:0"><div class="es-s" id="bSentence"></div><div class="en-sub" id="bSentenceEn"></div></div>
+            <div class="table" id="bTable"></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <nav class="actions" id="actions"></nav>
+</div>
+
+<div class="sheet-wrap" id="settings" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2 id="settingsTitle">Practice</h2><button class="done-btn" id="closeSettings">Done</button></div>
+    <section><h3>Tenses</h3><div class="chips" id="tenseChips"></div></section>
+    <section><h3>Verbs</h3><div class="seg" id="verbSeg"></div><p class="note" style="margin-top:8px">Verbs are ordered by how often they are used.</p></section>
+    <section>
+      <div class="row"><p>Include vosotros<small>Used in Spain, rarely in Latin America</small></p><button class="switch" id="vosSwitch" role="switch" aria-checked="false" aria-label="Include vosotros"></button></div>
+    </section>
+    <section>
+      <div class="row"><p>Skip learned cards<small>Cards you got right 3 times in a row</small></p><button class="switch" id="skipSwitch" role="switch" aria-checked="true" aria-label="Skip learned cards"></button></div>
+    </section>
+    <section><h3>Theme</h3><div class="seg" id="themeSeg"></div></section>
+    <section><button class="link-btn" id="resetBtn">Reset progress</button><p class="note" id="resetNote"></p></section>
+  </div>
+</div>
+
+<script>
+window.VERBS = /*VERBS*/[];
+</script>
+<script>
+(function () {
+  "use strict";
+  var VERBS = window.VERBS;
+  var TENSES = [
+    { key: "present", en: "Present", es: "Presente" },
+    { key: "preterite", en: "Preterite", es: "Pretérito" },
+    { key: "imperfect", en: "Imperfect", es: "Imperfecto" },
+    { key: "future", en: "Future", es: "Futuro" },
+    { key: "conditional", en: "Conditional", es: "Condicional" },
+    { key: "perfect", en: "Present perfect", es: "Pretérito perfecto" },
+    { key: "subjunctive", en: "Present subjunctive", es: "Subjuntivo presente" },
+    { key: "impsubjunctive", en: "Imperfect subjunctive", es: "Subjuntivo imperfecto" }
+  ];
+  var TENSE = {}; TENSES.forEach(function (t) { TENSE[t.key] = t; });
+  var PRON_ES = ["yo", "tú", "él", "nosotros", "vosotros", "ellos"];
+  var PRON_ES_LONG = ["yo", "tú", "él / ella / usted", "nosotros", "vosotros", "ellos / ellas / ustedes"];
+  var PRON_EN = ["I", "You", "He", "We", "You all", "They"];
+  var VERB_COUNTS = [25, 50, 100];
+
+  // ---------- storage (best effort) ----------
+  var STORE = "conjuga-v1";
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+  var state = load();
+  state.settings = Object.assign({ tenses: ["present", "preterite", "imperfect", "future"], verbs: 25, vos: false, skip: true, theme: "system" }, state.settings || {});
+  state.boxes = state.boxes || {};
+  state.day = state.day || { date: "", n: 0 };
+
+  // ---------- English sentence builder ----------
+  function third(b) {
+    if (b === "have") return "has";
+    if (b === "do") return "does";
+    if (b === "go") return "goes";
+    if (/(s|sh|ch|x|z|o)$/.test(b)) return b + "es";
+    if (/[^aeiou]y$/.test(b)) return b.slice(0, -1) + "ies";
+    return b + "s";
+  }
+  function enVerb(v, tense, p) {
+    var be = v.b === "be";
+    switch (tense) {
+      case "present": return be ? ["am", "are", "is", "are", "are", "are"][p] : (p === 2 ? third(v.b) : v.b);
+      case "preterite": return be ? ["was", "were", "was", "were", "were", "were"][p] : v.p;
+      case "imperfect": return "used to " + v.b;
+      case "future": return "will " + v.b;
+      case "conditional": return "would " + v.b;
+      case "perfect": return (p === 2 ? "has " : "have ") + v.pp;
+      case "subjunctive": return v.b;
+      case "impsubjunctive": return be ? "were" : v.p;
+    }
+  }
+  function pick(s, p) { var parts = s.split("|"); return p >= 3 && parts[1] ? parts[1] : parts[0]; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function enSentence(v, tense, p) {
+    var subj = PRON_EN[p], core = enVerb(v, tense, p) + " " + pick(v.ec, p);
+    if (tense === "subjunctive") return "It's important that " + (p === 0 ? "I" : subj.toLowerCase()) + " " + core + ".";
+    if (tense === "impsubjunctive") return "If " + (p === 0 ? "I" : subj.toLowerCase()) + " " + core + "…";
+    return subj + " " + core + ".";
+  }
+  function esSentenceHTML(v, tense, p) {
+    var form = v.f[tense][p], u = "<u>" + form + "</u>", rest = " " + pick(v.sc, p);
+    if (tense === "subjunctive") return "Es importante que " + PRON_ES[p] + " " + u + rest + ".";
+    if (tense === "impsubjunctive") return "Si " + PRON_ES[p] + " " + u + rest + "…";
+    return cap(PRON_ES[p]) + " " + u + rest + ".";
+  }
+
+  // ---------- deck ----------
+  var queue = [], current = null, flipped = false;
+  function persons() { return state.settings.vos ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 5]; }
+  function allCards() {
+    var out = [], ps = persons();
+    VERBS.slice(0, state.settings.verbs).forEach(function (v, vi) {
+      state.settings.tenses.forEach(function (t) {
+        ps.forEach(function (p) { out.push(vi + "|" + t + "|" + p); });
+      });
+    });
+    return out;
+  }
+  function box(id) { return state.boxes[id] || 0; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function buildQueue() {
+    var cards = allCards();
+    var pool = state.settings.skip ? cards.filter(function (id) { return box(id) < 3; }) : cards;
+    if (!pool.length) pool = cards;
+    // Lower boxes first, random inside each box, so new and missed cards come up most.
+    shuffle(pool);
+    pool.sort(function (a, b) { return Math.min(box(a), 3) - Math.min(box(b), 3); });
+    queue = pool;
+  }
+  function parse(id) { var s = id.split("|"); return { id: id, v: VERBS[+s[0]], vi: +s[0], t: s[1], p: +s[2] }; }
+
+  // ---------- rendering ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var cardEl = $("card");
+  function setTense(el, t) { el.style.setProperty("--tc", "var(--t-" + t + ")"); }
+
+  function render() {
+    if (!queue.length) buildQueue();
+    current = parse(queue[0]);
+    var c = current, t = TENSE[c.t];
+    flipped = false; cardEl.classList.remove("flipped");
+    setTense(cardEl, c.t);
+    var badge = t.es + " <em>· " + t.en + "</em>";
+    $("fBadge").innerHTML = badge; $("bBadge").innerHTML = badge;
+    $("fCount").textContent = "#" + (c.vi + 1);
+    $("fVerb").textContent = c.v.es;
+    $("fMeaning").textContent = c.v.en;
+    $("fPron").textContent = PRON_ES[c.p];
+    $("fPronEn").textContent = PRON_EN[c.p] === "He" ? "he / she / you (formal)" : PRON_EN[c.p] === "They" ? "they / you all (formal)" : PRON_EN[c.p];
+    $("fSentence").textContent = enSentence(c.v, c.t, c.p);
+    $("bVerb").textContent = c.v.es;
+    $("bAnswer").innerHTML = "";
+    $("bAnswer").appendChild(document.createTextNode(c.v.f[c.t][c.p]));
+    var sm = document.createElement("small"); sm.textContent = PRON_ES[c.p] + " · " + c.v.es + " · " + t.en.toLowerCase();
+    $("bAnswer").appendChild(sm);
+    $("bSentence").innerHTML = esSentenceHTML(c.v, c.t, c.p);
+    $("bSentenceEn").textContent = enSentence(c.v, c.t, c.p);
+    var rows = persons().map(function (p) {
+      return '<div class="' + (p === c.p ? "on" : "") + '"><span>' + PRON_ES[p] + "</span><b>" + c.v.f[c.t][p] + "</b></div>";
+    });
+    $("bTable").innerHTML = rows.join("");
+    renderActions(); renderProgress();
+  }
+  function renderActions() {
+    var a = $("actions");
+    if (!flipped) {
+      a.innerHTML = '<button class="btn reveal" id="revealBtn">Show answer <kbd>Space</kbd></button>';
+      $("revealBtn").onclick = flip;
+    } else {
+      a.innerHTML = '<button class="btn again" id="againBtn">Again <kbd>1</kbd></button><button class="btn good" id="goodBtn">Got it <kbd>2</kbd></button>';
+      $("againBtn").onclick = function () { grade(false); };
+      $("goodBtn").onclick = function () { grade(true); };
+    }
+  }
+  function renderProgress() {
+    var cards = allCards(), m = 0;
+    cards.forEach(function (id) { if (box(id) >= 3) m++; });
+    $("mastered").textContent = m; $("total").textContent = cards.length;
+    $("bar").style.width = (cards.length ? (m / cards.length) * 100 : 0) + "%";
+    $("today").textContent = state.day.date === today() ? state.day.n : 0;
+    $("subtitle").textContent = "Top " + state.settings.verbs + " verbs · " + state.settings.tenses.length + " tense" + (state.settings.tenses.length > 1 ? "s" : "");
+  }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+
+  function flip() {
+    flipped = !flipped;
+    cardEl.classList.toggle("flipped", flipped);
+    renderActions();
+  }
+  function grade(good) {
+    if (!flipped || !current) return;
+    var id = current.id;
+    queue.shift();
+    if (good) {
+      state.boxes[id] = box(id) + 1;
+    } else {
+      state.boxes[id] = 0;
+      queue.splice(Math.min(4, queue.length), 0, id); // see it again in a few cards
+    }
+    if (state.day.date !== today()) state.day = { date: today(), n: 0 };
+    state.day.n++;
+    save();
+    cardEl.style.transform = "translateX(" + (good ? 120 : -120) + "%) rotate(" + (good ? 12 : -12) + "deg)";
+    cardEl.style.opacity = "0";
+    setTimeout(function () {
+      cardEl.classList.add("dragging");
+      cardEl.style.transform = ""; cardEl.style.opacity = "";
+      hideStamps();
+      render();
+      void cardEl.offsetWidth;
+      cardEl.classList.remove("dragging");
+    }, 180);
+  }
+
+  // ---------- gestures ----------
+  var start = null, dx = 0, moved = false;
+  function hideStamps() { $("stampGood").style.opacity = 0; $("stampAgain").style.opacity = 0; }
+  cardEl.addEventListener("pointerdown", function (e) { start = { x: e.clientX, y: e.clientY }; dx = 0; moved = false; });
+  cardEl.addEventListener("pointermove", function (e) {
+    if (!start) return;
+    dx = e.clientX - start.x;
+    var dy = e.clientY - start.y;
+    if (!moved && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { moved = true; cardEl.classList.add("dragging"); try { cardEl.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (moved && flipped) {
+      cardEl.style.transform = "translateX(" + dx + "px) rotate(" + dx / 25 + "deg)";
+      $("stampGood").style.opacity = Math.max(0, Math.min(1, dx / 90));
+      $("stampAgain").style.opacity = Math.max(0, Math.min(1, -dx / 90));
+    }
+  });
+  function end() {
+    if (!start) return;
+    cardEl.classList.remove("dragging");
+    if (!moved) flip();
+    else if (flipped && Math.abs(dx) > 90) { grade(dx > 0); start = null; return; }
+    else if (!flipped && Math.abs(dx) > 60) flip();
+    cardEl.style.transform = ""; hideStamps();
+    start = null;
+  }
+  cardEl.addEventListener("pointerup", end);
+  cardEl.addEventListener("pointercancel", function () { start = null; cardEl.classList.remove("dragging"); cardEl.style.transform = ""; hideStamps(); });
+  document.addEventListener("keydown", function (e) {
+    if (!$("settings").hidden) { if (e.key === "Escape") closeSettings(); return; }
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
+    else if ((e.key === "1" || e.key === "ArrowLeft") && flipped) grade(false);
+    else if ((e.key === "2" || e.key === "ArrowRight") && flipped) grade(true);
+  });
+
+  // ---------- settings ----------
+  function applyTheme() {
+    var t = state.settings.theme;
+    if (t === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+  }
+  function renderSettings() {
+    var s = state.settings;
+    $("tenseChips").innerHTML = TENSES.map(function (t) {
+      return '<button class="chip" style="--tc:var(--t-' + t.key + ')" data-t="' + t.key + '" aria-pressed="' + (s.tenses.indexOf(t.key) >= 0) + '">' + t.en + "<small>" + t.es + "</small></button>";
+    }).join("");
+    $("verbSeg").innerHTML = VERB_COUNTS.map(function (n) {
+      return '<button data-n="' + n + '" aria-pressed="' + (s.verbs === n) + '">Top ' + n + "</button>";
+    }).join("");
+    $("themeSeg").innerHTML = [["system", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (o) {
+      return '<button data-theme-opt="' + o[0] + '" aria-pressed="' + (s.theme === o[0]) + '">' + o[1] + "</button>";
+    }).join("");
+    $("vosSwitch").setAttribute("aria-checked", s.vos);
+    $("skipSwitch").setAttribute("aria-checked", s.skip);
+    var learned = Object.keys(state.boxes).filter(function (k) { return state.boxes[k] >= 3; }).length;
+    $("resetNote").textContent = learned + " card" + (learned === 1 ? "" : "s") + " learned so far across all settings.";
+  }
+  var dirty = false;
+  $("tenseChips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-t]"); if (!b) return;
+    var list = state.settings.tenses, k = b.getAttribute("data-t"), i = list.indexOf(k);
+    if (i >= 0) { if (list.length === 1) return toast("Keep at least one tense"); list.splice(i, 1); }
+    else list.push(k);
+    list.sort(function (a, b) { return TENSES.findIndex(function (t) { return t.key === a; }) - TENSES.findIndex(function (t) { return t.key === b; }); });
+    dirty = true; save(); renderSettings();
+  });
+  $("verbSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-n]"); if (!b) return;
+    state.settings.verbs = +b.getAttribute("data-n"); dirty = true; save(); renderSettings();
+  });
+  $("themeSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-theme-opt]"); if (!b) return;
+    state.settings.theme = b.getAttribute("data-theme-opt"); save(); applyTheme(); renderSettings();
+  });
+  $("vosSwitch").onclick = function () { state.settings.vos = !state.settings.vos; dirty = true; save(); renderSettings(); };
+  $("skipSwitch").onclick = function () { state.settings.skip = !state.settings.skip; dirty = true; save(); renderSettings(); };
+  var resetArmed = false;
+  $("resetBtn").onclick = function () {
+    if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Tap again to erase all progress"; return; }
+    state.boxes = {}; state.day = { date: "", n: 0 }; save();
+    resetArmed = false; $("resetBtn").textContent = "Reset progress";
+    dirty = true; renderSettings(); toast("Progress reset");
+  };
+  function openSettings() { renderSettings(); $("settings").hidden = false; }
+  function closeSettings() {
+    $("settings").hidden = true;
+    resetArmed = false; $("resetBtn").textContent = "Reset progress";
+    if (dirty) { dirty = false; buildQueue(); render(); }
+  }
+  $("openSettings").onclick = openSettings;
+  $("closeSettings").onclick = closeSettings;
+  $("scrim").onclick = closeSettings;
+
+  var toastTimer;
+  function toast(msg) {
+    var t = document.querySelector(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 1800);
+  }
+
+  window.__conjuga = { enSentence: enSentence, esSentenceHTML: esSentenceHTML, TENSES: TENSES };
+  applyTheme();
+  buildQueue();
+  render();
+})();
+</script>
