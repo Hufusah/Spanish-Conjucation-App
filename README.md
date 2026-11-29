@@ -10,7 +10,7 @@ No typing: read the card, say the answer in your head, tap to flip, then mark **
 - Choose the top 25, 50 or 100 verbs; vosotros on or off
 - Daily practice of 10 cards: cards you miss come back until you get them right, then the day is complete (with a streak counter and an optional "Practice 10 more")
 - Tap the card to flip; tap "Got it" / "Again" or swipe right / left
-- A card counts as learned after 3 correct answers in a row; when every card in your deck (top 25, 50 or 100) is learned, the deck starts again
+- A card counts as learned when you get it right on the first try (missed cards come back first on later days); when every card in your deck (top 25, 50 or 100) is learned, the deck starts again
 - Progress stays on your phone
 - Works offline once installed
 

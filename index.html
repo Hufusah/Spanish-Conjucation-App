@@ -336,7 +336,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     </section>
     <section><h3>Theme</h3><div class="seg" id="themeSeg"></div></section>
     <section><button class="link-btn" id="resetBtn">Reset progress</button><p class="note" id="resetNote"></p></section>
-    <p class="note" style="text-align:center">Version 8</p>
+    <p class="note" style="text-align:center">Version 9</p>
   </div>
 </div>
 
@@ -372,6 +372,9 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   state.boxes = state.boxes || {};
   state.streak = state.streak || { n: 0, last: "" };
   state.rounds = state.rounds || {};
+  state.review = state.review || {}; // cards you missed, shown again first on later days
+  // v8 and earlier counted a card as learned only after 3 right answers; now one right answer (first try) counts.
+  if (!state.v9) { Object.keys(state.boxes).forEach(function (k) { if (state.boxes[k] >= 1) state.boxes[k] = 3; }); state.v9 = 1; }
   var GOAL = 10; // cards per day
 
   // ---------- English sentence builder ----------
@@ -433,7 +436,7 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
     var cards = allCards();
     var unlearned = cards.filter(function (id) { return box(id) < 3; });
     if (!unlearned.length) {
-      cards.forEach(function (id) { delete state.boxes[id]; });
+      cards.forEach(function (id) { delete state.boxes[id]; delete state.review[id]; });
       state.rounds[deckKey()] = round() + 1;
       save();
       toast("Deck complete! Starting round " + round());
@@ -441,7 +444,8 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
     }
     // Unlearned cards first (lowest box first, random within a box); top up with learned ones if needed.
     shuffle(unlearned);
-    unlearned.sort(function (a, b) { return box(a) - box(b); });
+    // Cards you missed before come first, then new cards.
+    unlearned.sort(function (a, b) { return (state.review[b] ? 1 : 0) - (state.review[a] ? 1 : 0); });
     if (unlearned.length < n) {
       var rest = shuffle(cards.filter(function (id) { return box(id) >= 3; }));
       unlearned = unlearned.concat(rest);
@@ -536,13 +540,18 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
     var id = current.id, d = ensureDaily();
     d.queue.shift();
     if (good) {
-      state.boxes[id] = box(id) + 1;
+      // Right on the first try today = learned. A card you missed today stays "to review" for another day.
+      d.missed = d.missed || [];
+      if (d.missed.indexOf(id) < 0) { state.boxes[id] = 3; delete state.review[id]; }
+      else state.review[id] = 1;
       d.done++;
       if (d.done >= d.goal && state.streak.last !== today()) {
         state.streak = { n: state.streak.last === yesterday() ? state.streak.n + 1 : 1, last: today() };
       }
     } else {
       state.boxes[id] = 0;
+      d.missed = d.missed || [];
+      if (d.missed.indexOf(id) < 0) d.missed.push(id);
       d.queue.splice(Math.min(3, d.queue.length), 0, id); // see it again in a few cards
     }
     save();
@@ -610,7 +619,7 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
       return '<button data-theme-opt="' + o[0] + '" aria-pressed="' + (s.theme === o[0]) + '">' + o[1] + "</button>";
     }).join("");
     $("vosSwitch").setAttribute("aria-checked", s.vos);
-    $("resetNote").textContent = "Learned " + learnedCount() + " of " + allCards().length + " cards in this deck (3 right answers in a row). When all are learned, the deck starts again.";
+    $("resetNote").textContent = "Learned " + learnedCount() + " of " + allCards().length + " cards in this deck. A card is learned when you get it right on the first try. When all are learned, the deck starts again.";
   }
   var dirty = false;
   $("tenseChips").addEventListener("click", function (e) {
@@ -633,7 +642,7 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
   var resetArmed = false;
   $("resetBtn").onclick = function () {
     if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Tap again to erase all progress"; return; }
-    state.boxes = {}; state.daily = null; state.streak = { n: 0, last: "" }; state.rounds = {}; save();
+    state.boxes = {}; state.daily = null; state.streak = { n: 0, last: "" }; state.rounds = {}; state.review = {}; save();
     resetArmed = false; $("resetBtn").textContent = "Reset progress";
     dirty = true; renderSettings(); toast("Progress reset");
   };
