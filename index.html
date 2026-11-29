@@ -161,7 +161,13 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 }
 .en-sub { color: var(--muted); font-size: 15px; }
 
-.table { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 340px; text-align: left; }
+/* Singular persons on the first row, plural on the second (6-column grid so each row fills the width) */
+.table { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; max-width: 380px; text-align: left; }
+.table div { grid-column: span 2; padding-inline: 4px !important; }
+.table.two-plural div.pl { grid-column: span 3; }
+.table:not(.two-plural) { gap: 6px 4px; }
+.table:not(.two-plural) div.pl { padding-inline: 1px !important; }
+.table:not(.two-plural) div.pl b { font-size: 11.5px; letter-spacing: -.01em; }
 .table div {
   display: flex; gap: 8px; align-items: baseline; padding: 7px 10px; border-radius: 10px;
   background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: 14px; min-width: 0;
@@ -330,7 +336,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     </section>
     <section><h3>Theme</h3><div class="seg" id="themeSeg"></div></section>
     <section><button class="link-btn" id="resetBtn">Reset progress</button><p class="note" id="resetNote"></p></section>
-    <p class="note" style="text-align:center">Version 7</p>
+    <p class="note" style="text-align:center">Version 8</p>
   </div>
 </div>
 
@@ -399,10 +405,11 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
     return subj + " " + core + ".";
   }
   function esSentenceHTML(v, tense, p) {
-    var form = v.f[tense][p], u = "<u>" + form + "</u>", rest = " " + pick(v.sc, p);
-    if (tense === "subjunctive") return "Es importante que " + PRON_ES[p] + " " + u + rest + ".";
-    if (tense === "impsubjunctive") return "Si " + PRON_ES[p] + " " + u + rest + "…";
-    return cap(PRON_ES[p]) + " " + u + rest + ".";
+    // No subject pronoun: the verb ending already says who is doing it.
+    var form = v.f[tense][p], rest = " " + pick(v.sc, p);
+    if (tense === "subjunctive") return "Es importante que <u>" + form + "</u>" + rest + ".";
+    if (tense === "impsubjunctive") return "Si <u>" + form + "</u>" + rest + "…";
+    return "<u>" + cap(form) + "</u>" + rest + ".";
   }
 
   // ---------- deck ----------
@@ -489,9 +496,10 @@ window.VERBS = [{"es":"ser","en":"to be (identity)","b":"be","p":"was","pp":"bee
     $("bSentence").innerHTML = esSentenceHTML(c.v, c.t, c.p);
     $("bSentenceEn").textContent = enSentence(c.v, c.t, c.p);
     var rows = persons().map(function (p) {
-      return '<div class="' + (p === c.p ? "on" : "") + '"><span>' + PRON_ES[p] + "</span><b>" + c.v.f[c.t][p] + "</b></div>";
+      return '<div class="' + (p === c.p ? "on" : "") + (p >= 3 ? " pl" : "") + '"><span>' + PRON_ES[p] + "</span><b>" + c.v.f[c.t][p] + "</b></div>";
     });
     $("bTable").innerHTML = rows.join("");
+    $("bTable").classList.toggle("two-plural", !state.settings.vos);
     renderActions();
   }
   function renderDone() {
