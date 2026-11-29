@@ -117,7 +117,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .badge {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px;
   background: color-mix(in srgb, var(--surface) 75%, transparent); color: var(--tc);
-  font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
 }
 .badge em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .85; }
 .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -152,8 +152,9 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   display: flex; gap: 8px; align-items: baseline; padding: 7px 10px; border-radius: 10px;
   background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: 14px; min-width: 0;
 }
-.table div span { color: var(--muted); font-size: 12px; flex: none; min-width: 58px; }
-.table div b { font-weight: 600; overflow-wrap: anywhere; }
+.table div { flex-direction: column; align-items: center; gap: 0; text-align: center; }
+.table div span { color: var(--muted); font-size: 11.5px; }
+.table div b { font-weight: 600; white-space: nowrap; }
 .table div.on { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--tc); }
 
 /* Daily goal finished */
@@ -268,18 +269,18 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
       <div class="flipper">
         <article class="face front" aria-live="polite">
           <div class="face-inner">
-            <div class="meta"><span class="badge" id="fBadge"></span><span class="count" id="fCount"></span></div>
             <div class="center">
+              <span class="badge" id="fBadge"></span>
               <div class="verb"><div class="es" id="fVerb"></div><div class="en" id="fMeaning"></div></div>
-              <div class="person"><span class="pr" id="fPron"></span><span class="pr-en" id="fPronEn"></span></div>
-              <div class="sentence"><span class="label">Say it in Spanish</span><div class="en-s" id="fSentence"></div></div>
+              <div class="person"><span class="pr" id="fPron"></span></div>
+              <div class="sentence"><div class="en-s" id="fSentence"></div></div>
             </div>
           </div>
         </article>
         <article class="face back">
           <div class="face-inner">
-            <div class="meta"><span class="badge" id="bBadge"></span><span class="count" id="bVerb"></span></div>
             <div class="center">
+              <span class="badge" id="bBadge"></span>
               <div class="answer" id="bAnswer"></div>
               <div class="sentence"><div class="es-s" id="bSentence"></div><div class="en-sub" id="bSentenceEn"></div></div>
               <div class="table" id="bTable"></div>
@@ -310,9 +311,6 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     <section><h3>Verbs</h3><div class="seg" id="verbSeg"></div><p class="note" style="margin-top:8px">Verbs are ordered by how often they are used.</p></section>
     <section>
       <div class="row"><p>Include vosotros<small>Used in Spain, rarely in Latin America</small></p><button class="switch" id="vosSwitch" role="switch" aria-checked="false" aria-label="Include vosotros"></button></div>
-    </section>
-    <section>
-      <div class="row"><p>Skip learned cards<small>Cards you got right 3 times in a row</small></p><button class="switch" id="skipSwitch" role="switch" aria-checked="true" aria-label="Skip learned cards"></button></div>
     </section>
     <section><h3>Theme</h3><div class="seg" id="themeSeg"></div></section>
     <section><button class="link-btn" id="resetBtn">Reset progress</button><p class="note" id="resetNote"></p></section>
@@ -347,9 +345,10 @@ window.VERBS = /*VERBS*/[];
   function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
   var state = load();
-  state.settings = Object.assign({ tenses: ["present", "preterite", "imperfect", "future"], verbs: 25, vos: false, skip: true, theme: "system" }, state.settings || {});
+  state.settings = Object.assign({ tenses: ["present", "preterite", "imperfect", "future"], verbs: 25, vos: false, theme: "system" }, state.settings || {});
   state.boxes = state.boxes || {};
   state.streak = state.streak || { n: 0, last: "" };
+  state.rounds = state.rounds || {};
   var GOAL = 10; // cards per day
 
   // ---------- English sentence builder ----------
@@ -403,15 +402,29 @@ window.VERBS = /*VERBS*/[];
   }
   function box(id) { return state.boxes[id] || 0; }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function deckKey() { var s = state.settings; return s.verbs + "|" + s.tenses.join(",") + "|" + (s.vos ? 1 : 0); }
+  function round() { return state.rounds[deckKey()] || 1; }
+  // When every card in the chosen deck (e.g. top 25 verbs x tenses x persons) is learned, the deck starts over.
   function pickCards(n) {
     var cards = allCards();
-    var pool = state.settings.skip ? cards.filter(function (id) { return box(id) < 3; }) : cards;
-    if (!pool.length) pool = cards;
-    // Lower boxes first, random inside each box, so new and missed cards come up most.
-    shuffle(pool);
-    pool.sort(function (a, b) { return Math.min(box(a), 3) - Math.min(box(b), 3); });
-    return pool.slice(0, n);
+    var unlearned = cards.filter(function (id) { return box(id) < 3; });
+    if (!unlearned.length) {
+      cards.forEach(function (id) { delete state.boxes[id]; });
+      state.rounds[deckKey()] = round() + 1;
+      save();
+      toast("Deck complete! Starting round " + round());
+      unlearned = cards.slice();
+    }
+    // Unlearned cards first (lowest box first, random within a box); top up with learned ones if needed.
+    shuffle(unlearned);
+    unlearned.sort(function (a, b) { return box(a) - box(b); });
+    if (unlearned.length < n) {
+      var rest = shuffle(cards.filter(function (id) { return box(id) >= 3; }));
+      unlearned = unlearned.concat(rest);
+    }
+    return unlearned.slice(0, n);
   }
+  function learnedCount() { var m = 0; allCards().forEach(function (id) { if (box(id) >= 3) m++; }); return m; }
   function dayStr(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function today() { return dayStr(new Date()); }
   function yesterday() { var d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); }
@@ -448,13 +461,10 @@ window.VERBS = /*VERBS*/[];
     setTense(cardEl, c.t);
     var badge = t.es + " <em>· " + t.en + "</em>";
     $("fBadge").innerHTML = badge; $("bBadge").innerHTML = badge;
-    $("fCount").textContent = "#" + (c.vi + 1);
     $("fVerb").textContent = c.v.es;
     $("fMeaning").textContent = c.v.en;
     $("fPron").textContent = PRON_ES[c.p];
-    $("fPronEn").textContent = PRON_EN[c.p] === "He" ? "he / she / you (formal)" : PRON_EN[c.p] === "They" ? "they / you all (formal)" : PRON_EN[c.p];
     $("fSentence").textContent = enSentence(c.v, c.t, c.p);
-    $("bVerb").textContent = c.v.es;
     $("bAnswer").innerHTML = "";
     $("bAnswer").appendChild(document.createTextNode(c.v.f[c.t][c.p]));
     var sm = document.createElement("small"); sm.textContent = PRON_ES[c.p] + " · " + c.v.es + " · " + t.en.toLowerCase();
@@ -475,7 +485,7 @@ window.VERBS = /*VERBS*/[];
   function renderActions() {
     var a = $("actions");
     if (!flipped) {
-      a.innerHTML = '<div class="actions-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5"/></svg>Tap the card to see the answer</div>';
+      a.innerHTML = '<div class="actions-hint"></div>'; // keeps the space so the card doesn't jump
     } else {
       a.innerHTML = '<button class="btn again" id="againBtn">Again <kbd>1</kbd></button><button class="btn good" id="goodBtn">Got it <kbd>2</kbd></button>';
       $("againBtn").onclick = function () { grade(false); };
@@ -487,7 +497,7 @@ window.VERBS = /*VERBS*/[];
     $("doneN").textContent = Math.min(d.done, d.goal); $("goalN").textContent = d.goal;
     $("bar").style.width = (d.done / d.goal) * 100 + "%";
     $("streak").textContent = n ? "🔥 " + n + (n === 1 ? " day" : " days") : "";
-    $("subtitle").textContent = "Top " + state.settings.verbs + " verbs · " + state.settings.tenses.length + " tense" + (state.settings.tenses.length > 1 ? "s" : "");
+    $("subtitle").textContent = "Top " + state.settings.verbs + " · " + learnedCount() + "/" + allCards().length + " learned" + (round() > 1 ? " · round " + round() : "");
   }
 
   function flip() {
@@ -575,10 +585,7 @@ window.VERBS = /*VERBS*/[];
       return '<button data-theme-opt="' + o[0] + '" aria-pressed="' + (s.theme === o[0]) + '">' + o[1] + "</button>";
     }).join("");
     $("vosSwitch").setAttribute("aria-checked", s.vos);
-    $("skipSwitch").setAttribute("aria-checked", s.skip);
-    var cards = allCards(), m = 0;
-    cards.forEach(function (id) { if (box(id) >= 3) m++; });
-    $("resetNote").textContent = "Learned " + m + " of " + cards.length + " cards with these settings (3 right answers in a row).";
+    $("resetNote").textContent = "Learned " + learnedCount() + " of " + allCards().length + " cards in this deck (3 right answers in a row). When all are learned, the deck starts again.";
   }
   var dirty = false;
   $("tenseChips").addEventListener("click", function (e) {
@@ -598,11 +605,10 @@ window.VERBS = /*VERBS*/[];
     state.settings.theme = b.getAttribute("data-theme-opt"); save(); applyTheme(); renderSettings();
   });
   $("vosSwitch").onclick = function () { state.settings.vos = !state.settings.vos; dirty = true; save(); renderSettings(); };
-  $("skipSwitch").onclick = function () { state.settings.skip = !state.settings.skip; dirty = true; save(); renderSettings(); };
   var resetArmed = false;
   $("resetBtn").onclick = function () {
     if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Tap again to erase all progress"; return; }
-    state.boxes = {}; state.daily = null; state.streak = { n: 0, last: "" }; save();
+    state.boxes = {}; state.daily = null; state.streak = { n: 0, last: "" }; state.rounds = {}; save();
     resetArmed = false; $("resetBtn").textContent = "Reset progress";
     dirty = true; renderSettings(); toast("Progress reset");
   };
